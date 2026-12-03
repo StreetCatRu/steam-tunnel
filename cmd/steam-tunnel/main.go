@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/StreetCatRU/steam-tunnel/internal/config"
+	"github.com/StreetCatRU/steam-tunnel/internal/singbox"
 )
 
 func main() {
@@ -61,12 +62,21 @@ func upCmd() *cobra.Command {
 				fmt.Fprintln(os.Stderr, "error:", err)
 				os.Exit(1)
 			}
-			fmt.Println("loaded config:")
-			fmt.Printf("  server:   %s\n", cfg.Server)
-			fmt.Printf("  port:     %d\n", cfg.Port)
-			fmt.Printf("  protocol: %s\n", cfg.Protocol)
-			fmt.Printf("  mode:     %s\n", cfg.Mode)
-			fmt.Println("[up] would start tunnel (sing-box integration comes next)")
+			if singbox.IsRunning() {
+				fmt.Println("tunnel already running, use 'down' first")
+				return
+			}
+			path, err := singbox.WriteConfig(cfg)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "error:", err)
+				os.Exit(1)
+			}
+			fmt.Printf("generated %s\n", path)
+			if err := singbox.Start(path); err != nil {
+				fmt.Fprintln(os.Stderr, "error:", err)
+				os.Exit(1)
+			}
+			fmt.Println("[up] sing-box started")
 		},
 	}
 }
@@ -80,12 +90,9 @@ func statusCmd() *cobra.Command {
 				fmt.Println("status: no config found (run init)")
 				return
 			}
-			cfg, err := config.Load()
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "error:", err)
-				os.Exit(1)
-			}
-			fmt.Println("status: config present, tunnel not running")
+			cfg, _ := config.Load()
+			running := singbox.IsRunning()
+			fmt.Printf("tunnel running: %v\n", running)
 			fmt.Printf("  server:   %s\n", cfg.Server)
 			fmt.Printf("  protocol: %s\n", cfg.Protocol)
 			fmt.Printf("  mode:     %s\n", cfg.Mode)
@@ -98,7 +105,11 @@ func downCmd() *cobra.Command {
 		Use:   "down",
 		Short: "Stop tunnel",
 		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Println("[down] tunnel is not running (nothing to stop)")
+			if err := singbox.Stop(); err != nil {
+				fmt.Println("[down]", err)
+				return
+			}
+			fmt.Println("[down] sing-box stopped")
 		},
 	}
 }

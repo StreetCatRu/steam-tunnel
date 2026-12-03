@@ -10,19 +10,27 @@ import (
 
 
 type Config struct {
-	Server   string `toml:"server"`
-	Port     int    `toml:"port"`
-	Protocol string `toml:"protocol"`
-	Mode     string `toml:"mode"`
+	Server    string `toml:"server"`
+	Port      int    `toml:"port"`
+	Protocol  string `toml:"protocol"`
+	Mode      string `toml:"mode"`
+	UUID      string `toml:"uuid"`
+	PublicKey string `toml:"public_key"`
+	ShortID   string `toml:"short_id"`
+	SNI       string `toml:"sni"`
 }
 
 
 func Default() Config {
 	return Config{
-		Server:   "",
-		Port:     443,
-		Protocol: "vless-reality",
-		Mode:     "split",
+		Server:    "",
+		Port:      443,
+		Protocol:  "vless-reality",
+		Mode:      "split",
+		UUID:      "",
+		PublicKey: "",
+		ShortID:   "",
+		SNI:       "www.microsoft.com",
 	}
 }
 
