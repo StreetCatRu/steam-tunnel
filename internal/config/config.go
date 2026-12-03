@@ -1,0 +1,71 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/BurntSushi/toml"
+)
+
+
+type Config struct {
+	Server   string `toml:"server"`
+	Port     int    `toml:"port"`
+	Protocol string `toml:"protocol"`
+	Mode     string `toml:"mode"`
+}
+
+
+func Default() Config {
+	return Config{
+		Server:   "",
+		Port:     443,
+		Protocol: "vless-reality",
+		Mode:     "split",
+	}
+}
+
+
+func Path() string {
+	return "config.toml"
+}
+
+
+func Exists() bool {
+	_, err := os.Stat(Path())
+	return err == nil
+}
+
+
+func Save(cfg Config) error {
+	f, err := os.Create(Path())
+	if err != nil {
+		return fmt.Errorf("cannot create %s: %w", Path(), err)
+	}
+	defer f.Close()
+
+	enc := toml.NewEncoder(f)
+	if err := enc.Encode(cfg); err != nil {
+		return fmt.Errorf("cannot encode config: %w", err)
+	}
+	return nil
+}
+
+
+func Load() (Config, error) {
+	var cfg Config
+	if _, err := toml.DecodeFile(Path(), &cfg); err != nil {
+		return cfg, fmt.Errorf("cannot read %s: %w", Path(), err)
+	}
+	return cfg, nil
+}
+
+
+func AbsPath() string {
+	abs, err := filepath.Abs(Path())
+	if err != nil {
+		return Path()
+	}
+	return abs
+}

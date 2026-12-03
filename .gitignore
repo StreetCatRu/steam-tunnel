@@ -1,0 +1,4 @@
+steam-tunnel.exe
+*.exe
+*.log
+config.toml
