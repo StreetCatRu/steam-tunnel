@@ -2,3 +2,7 @@ steam-tunnel.exe
 *.exe
 *.log
 config.toml
+sing-box.json
+sing-box.pid
+*.bak
+sing-box.exe.bak

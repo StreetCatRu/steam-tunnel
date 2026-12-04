@@ -8,7 +8,72 @@ import (
 	"github.com/StreetCatRU/steam-tunnel/internal/config"
 )
 
+
 func BuildConfig(cfg config.Config) (map[string]any, error) {
+	var proxyOutbound map[string]any
+	var fragmentAction any
+
+	switch cfg.Mode {
+	case "fragment":
+		proxyOutbound = map[string]any{
+			"type": "direct",
+			"tag":  "proxy",
+		}
+		fragmentAction = buildFragmentAction(cfg)
+	case "split", "":
+		o, err := buildRealityOutbound(cfg)
+		if err != nil {
+			return nil, err
+		}
+		proxyOutbound = o
+		fragmentAction = nil
+	default:
+		return nil, fmt.Errorf("unknown mode %q (supported: split, fragment)", cfg.Mode)
+	}
+
+	direct := map[string]any{
+		"type": "direct",
+		"tag":  "direct",
+	}
+
+	steamRule := map[string]any{
+		"domain_suffix": []string{
+			"steampowered.com",
+			"steamstatic.com",
+			"steamcommunity.com",
+			"steamcontent.com",
+			"steamusercontent.com",
+		},
+		"outbound": "proxy",
+	}
+	processRule := map[string]any{
+		"process_name": []string{"steam.exe", "steamwebhelper.exe"},
+		"outbound":     "proxy",
+	}
+
+	if fragmentAction != nil {
+		steamRule["tls_fragment"] = fragmentAction
+		processRule["tls_fragment"] = fragmentAction
+	}
+
+	rules := []map[string]any{steamRule, processRule}
+
+	return map[string]any{
+		"log": map[string]any{
+			"level":     "info",
+			"timestamp": true,
+		},
+		"outbounds": []any{proxyOutbound, direct},
+		"route": map[string]any{
+			"rules":                 rules,
+			"final":                 "direct",
+			"auto_detect_interface": true,
+		},
+	}, nil
+}
+
+
+func buildRealityOutbound(cfg config.Config) (map[string]any, error) {
 	if cfg.Server == "" {
 		return nil, fmt.Errorf("server is empty, edit config.toml")
 	}
@@ -19,7 +84,7 @@ func BuildConfig(cfg config.Config) (map[string]any, error) {
 		return nil, fmt.Errorf("public_key is empty, edit config.toml")
 	}
 
-	outbound := map[string]any{
+	return map[string]any{
 		"type":        "vless",
 		"tag":         "proxy",
 		"server":      cfg.Server,
@@ -38,43 +103,14 @@ func BuildConfig(cfg config.Config) (map[string]any, error) {
 				"short_id":   cfg.ShortID,
 			},
 		},
-	}
-
-	direct := map[string]any{
-		"type": "direct",
-		"tag":  "direct",
-	}
-
-	rules := []map[string]any{
-		{
-			"domain_suffix": []string{
-				"steampowered.com",
-				"steamstatic.com",
-				"steamcommunity.com",
-				"steamcontent.com",
-				"steamusercontent.com",
-			},
-			"outbound": "proxy",
-		},
-		{
-			"process_name": []string{"steam.exe", "steamwebhelper.exe"},
-			"outbound":     "proxy",
-		},
-	}
-
-	return map[string]any{
-		"log": map[string]any{
-			"level":     "info",
-			"timestamp": true,
-		},
-		"outbounds": []any{outbound, direct},
-		"route": map[string]any{
-			"rules":                 rules,
-			"final":                 "direct",
-			"auto_detect_interface": true,
-		},
 	}, nil
 }
+
+
+func buildFragmentAction(cfg config.Config) any {
+	return true
+}
+
 
 func WriteConfig(cfg config.Config) (string, error) {
 	m, err := BuildConfig(cfg)
