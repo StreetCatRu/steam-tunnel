@@ -40,9 +40,15 @@ func Start(configPath string) error {
 	}
 
 	fatalCh := make(chan string, 1)
+	stopCh := make(chan struct{})
 	go func() {
 		scanner := bufio.NewScanner(io.TeeReader(stderr, os.Stderr))
 		for scanner.Scan() {
+			select {
+			case <-stopCh:
+				return
+			default:
+			}
 			line := scanner.Text()
 			if strings.Contains(line, "FATAL") {
 				select {
@@ -55,11 +61,12 @@ func Start(configPath string) error {
 
 	select {
 	case line := <-fatalCh:
+		close(stopCh)
 		_ = cmd.Process.Kill()
 		_ = os.Remove(pidFile)
 		return errs.SingBoxFatal(line)
 	case <-time.After(3 * time.Second):
-		
+		close(stopCh)
 	}
 	return cmd.Process.Release()
 }
@@ -81,6 +88,21 @@ func Stop() error {
 	if err := proc.Kill(); err != nil {
 		return fmt.Errorf("cannot kill sing-box (pid %d): %w", pid, err)
 	}
+
+	// Wait for process to exit, with timeout
+	done := make(chan struct{})
+	go func() {
+		proc.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		proc.Kill() // force kill if it didn't exit
+		<-done
+	}
+
 	_ = os.Remove(pidFile)
 	return nil
 }
@@ -108,8 +130,14 @@ func processExists(pid int) bool {
 		if err != nil {
 			return false
 		}
-		s := string(out)
-		return !strings.Contains(s, "INFO: No tasks") && strings.Contains(s, strconv.Itoa(pid))
+		s := strings.TrimSpace(string(out))
+		// tasklist /NH outputs "sing-box.exe   1234   Console    1    12,345,678 K"
+		// match PID as a whole token to avoid "1" matching "1234"
+		fields := strings.Fields(s)
+		if len(fields) >= 2 {
+			return fields[1] == strconv.Itoa(pid)
+		}
+		return false
 	}
 	err := exec.Command("kill", "-0", strconv.Itoa(pid)).Run()
 	return err == nil

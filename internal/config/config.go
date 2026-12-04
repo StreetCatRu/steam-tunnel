@@ -51,9 +51,13 @@ func Exists() bool {
 
 
 func Save(cfg Config) error {
-	f, err := os.Create(Path())
+	p, err := AbsPath()
 	if err != nil {
-		return fmt.Errorf("cannot create %s: %w", Path(), err)
+		p = Path()
+	}
+	f, err := os.Create(p)
+	if err != nil {
+		return fmt.Errorf("cannot create %s: %w", p, err)
 	}
 	defer f.Close()
 
@@ -69,6 +73,11 @@ func Load() (Config, error) {
 	var cfg Config
 	if _, err := toml.DecodeFile(Path(), &cfg); err != nil {
 		return cfg, fmt.Errorf("cannot read %s: %w", Path(), err)
+	}
+	switch cfg.Mode {
+	case "split", "fragment":
+	default:
+		return cfg, fmt.Errorf("invalid mode %q (must be \"split\" or \"fragment\")", cfg.Mode)
 	}
 	return cfg, nil
 }
