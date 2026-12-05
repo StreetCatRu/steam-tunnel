@@ -72,6 +72,8 @@ VPN-сервисом. Для режима `split` вам нужен \*\*свой
 
 \- `up` / `down` / `status` — простой жизненный цикл.
 
+\- `install` / `uninstall` — установка одной командой (Windows).
+
 \- Конфиг в одном файле `config.toml`, секреты не попадают в git.
 
 
@@ -199,6 +201,46 @@ steam-tunnel.exe down
 | `status` | Показать состояние: запущен ли, какой режим, сервер |
 
 | `explain <domain-or-process>` | Показать, какое правило сработает |
+
+| `install` | Установить steam-tunnel в LOCALAPPDATA и добавить в PATH |
+
+| `uninstall` | Удалить steam-tunnel из системы |
+
+
+
+\## Установка одной командой
+
+
+
+Самый простой способ — команда `install`. Она сама скачает `steam-tunnel.exe`
+
+и `sing-box.exe` с GitHub, установит в `%LOCALAPPDATA%\steam-tunnel\`
+
+и добавит папку в PATH.
+
+
+
+```cmd
+
+:: Установить (скачает всё само)
+
+steam-tunnel install
+
+
+
+:: Перезапустите терминал, затем:
+
+steam-tunnel init
+
+steam-tunnel up
+
+steam-tunnel status
+
+steam-tunnel down
+
+steam-tunnel uninstall
+
+```
 
 
 

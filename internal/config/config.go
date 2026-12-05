@@ -51,10 +51,7 @@ func Exists() bool {
 
 
 func Save(cfg Config) error {
-	p, err := AbsPath()
-	if err != nil {
-		p = Path()
-	}
+	p := AbsPath()
 	f, err := os.Create(p)
 	if err != nil {
 		return fmt.Errorf("cannot create %s: %w", p, err)

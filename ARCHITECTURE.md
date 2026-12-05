@@ -6,13 +6,15 @@
 
 
 
-\- \*\*CLI (cobra)\*\* — команды `init/up/down/status/explain`.
+\- \*\*CLI (cobra)\*\* — команды `init/up/down/status/explain/install/uninstall`.
 
 \- \*\*config\*\* — чтение/запись `config.toml` (TOML + структура + keyring в будущем).
 
 \- \*\*singbox\*\* — генерация `sing-box.json` и управление процессом (`Start/Stop/IsRunning`).
 
 \- \*\*policy\*\* — движок правил и `explain` (то же, что уходит в sing-box, но в Go).
+
+\- \*\*installer\*\* — установка/удаление на Windows: копирование бинарников, PATH, start menu.
 
 
 
@@ -27,6 +29,10 @@
 3\. `status` → `singbox.IsRunning` (честно, через `tasklist`/`kill -0`).
 
 4\. `explain` → `policy.Explain` (без запуска sing-box).
+
+5\. `install` → `installer.Install` (копирует бинарники в LOCALAPPDATA, добавляет PATH).
+
+6\. `uninstall` → `installer.Uninstall` (удаляет бинарники, PATH, start menu).
 
 
 

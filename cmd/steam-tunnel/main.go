@@ -8,6 +8,7 @@ import (
 
 	"github.com/StreetCatRU/steam-tunnel/internal/config"
 	"github.com/StreetCatRU/steam-tunnel/internal/errs"
+	"github.com/StreetCatRU/steam-tunnel/internal/installer"
 	"github.com/StreetCatRU/steam-tunnel/internal/policy"
 	"github.com/StreetCatRU/steam-tunnel/internal/singbox"
 )
@@ -26,6 +27,8 @@ All other traffic goes directly.`,
 	rootCmd.AddCommand(statusCmd())
 	rootCmd.AddCommand(downCmd())
 	rootCmd.AddCommand(explainCmd())
+	rootCmd.AddCommand(installCmd())
+	rootCmd.AddCommand(uninstallCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -177,4 +180,52 @@ func explainCmd() *cobra.Command {
 			fmt.Println(policy.Explain(cfg, args[0]))
 		},
 	}
+}
+
+func installCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "install",
+		Short: "Install steam-tunnel to LOCALAPPDATA and add to PATH",
+		Long: `Installs the latest steam-tunnel.exe and sing-box.exe from GitHub
+to %LOCALAPPDATA%\steam-tunnel\ and adds the directory to the user PATH.
+
+Also creates a start menu launcher (steam-tunnel.cmd) so you can run
+it from any terminal after restarting.
+
+Requires no local files — downloads everything automatically.`,
+		Example: `  steam-tunnel install`,
+		Run: func(cmd *cobra.Command, args []string) {
+			if installer.Installed() {
+				fmt.Println("already installed, use: steam-tunnel uninstall first")
+				return
+			}
+
+			if err := installer.Install(""); err != nil {
+				fail(errs.SingBoxStartFailed(err))
+			}
+		},
+	}
+	return cmd
+}
+
+func uninstallCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "uninstall",
+		Short: "Remove steam-tunnel from the system",
+		Long: `Removes steam-tunnel.exe, sing-box.exe, and the install directory
+from %LOCALAPPDATA%\steam-tunnel\. Also removes the start menu
+launcher and removes the directory from user PATH.`,
+		Example: `  steam-tunnel uninstall`,
+		Run: func(cmd *cobra.Command, args []string) {
+			if !installer.Installed() {
+				fmt.Println("not installed")
+				return
+			}
+
+			if err := installer.Uninstall(); err != nil {
+				fail(errs.SingBoxStartFailed(err))
+			}
+		},
+	}
+	return cmd
 }
