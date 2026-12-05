@@ -116,6 +116,21 @@ func IsRunning() bool {
 	return processExists(pid)
 }
 
+// ReadPID returns the sing-box PID from the pid file, or 0 on error.
+func ReadPID() (int, error) {
+	return readPID()
+}
+
+// BinaryPath returns the path to the sing-box binary.
+func BinaryPath() (string, error) {
+	return singBoxBinary()
+}
+
+// ConfigPath returns the path to the sing-box JSON config.
+func ConfigPath() string {
+	return "sing-box.json"
+}
+
 func readPID() (int, error) {
 	data, err := os.ReadFile(pidFile)
 	if err != nil {

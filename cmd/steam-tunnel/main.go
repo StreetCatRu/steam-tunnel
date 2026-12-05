@@ -11,6 +11,7 @@ import (
 	"github.com/StreetCatRU/steam-tunnel/internal/installer"
 	"github.com/StreetCatRU/steam-tunnel/internal/policy"
 	"github.com/StreetCatRU/steam-tunnel/internal/singbox"
+	"github.com/StreetCatRU/steam-tunnel/internal/version"
 )
 
 func main() {
@@ -29,6 +30,7 @@ All other traffic goes directly.`,
 	rootCmd.AddCommand(explainCmd())
 	rootCmd.AddCommand(installCmd())
 	rootCmd.AddCommand(uninstallCmd())
+	rootCmd.AddCommand(versionCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -139,11 +141,31 @@ func statusCmd() *cobra.Command {
 			if err != nil {
 				fail(err)
 			}
+
+			fmt.Printf("version:    %s\n", version.String())
+			fmt.Printf("mode:       %s\n", cfg.Mode)
+			fmt.Printf("config:     %s\n", config.AbsPath())
+
+			if cfg.Mode == "split" {
+				fmt.Printf("server:     %s:%d\n", cfg.Server, cfg.Port)
+				fmt.Printf("protocol:   %s\n", cfg.Protocol)
+			}
+
 			running := singbox.IsRunning()
-			fmt.Printf("tunnel running: %v\n", running)
-			fmt.Printf("  server:   %s\n", cfg.Server)
-			fmt.Printf("  protocol: %s\n", cfg.Protocol)
-			fmt.Printf("  mode:     %s\n", cfg.Mode)
+			fmt.Printf("tunnel:     %s\n", map[bool]string{true: "running", false: "stopped"}[running])
+
+			if running {
+				pid, _ := singbox.ReadPID()
+				if pid > 0 {
+					fmt.Printf("  pid:      %d\n", pid)
+				}
+				singboxBin, err := singbox.BinaryPath()
+				if err == nil {
+					fmt.Printf("  sing-box: %s\n", singboxBin)
+				}
+				singboxCfg := singbox.ConfigPath()
+				fmt.Printf("  config:   %s\n", singboxCfg)
+			}
 		},
 	}
 }
@@ -228,4 +250,14 @@ launcher and removes the directory from user PATH.`,
 		},
 	}
 	return cmd
+}
+
+func versionCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Show version info",
+		Run: func(cmd *cobra.Command, args []string) {
+			fmt.Println(version.Full())
+		},
+	}
 }
