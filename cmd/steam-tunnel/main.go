@@ -3,11 +3,13 @@ package main
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/StreetCatRU/steam-tunnel/internal/config"
 	"github.com/StreetCatRU/steam-tunnel/internal/errs"
+	"github.com/StreetCatRU/steam-tunnel/internal/healthcheck"
 	"github.com/StreetCatRU/steam-tunnel/internal/installer"
 	"github.com/StreetCatRU/steam-tunnel/internal/policy"
 	"github.com/StreetCatRU/steam-tunnel/internal/singbox"
@@ -129,10 +131,12 @@ func upCmd() *cobra.Command {
 }
 
 func statusCmd() *cobra.Command {
-	return &cobra.Command{
+	var check bool
+	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show tunnel status",
-		Example: `  steam-tunnel status`,
+		Example: `  steam-tunnel status
+  steam-tunnel status --check`,
 		Run: func(cmd *cobra.Command, args []string) {
 			if !config.Exists() {
 				fail(errs.NoConfig())
@@ -166,8 +170,25 @@ func statusCmd() *cobra.Command {
 				singboxCfg := singbox.ConfigPath()
 				fmt.Printf("  config:   %s\n", singboxCfg)
 			}
+
+			if check {
+				fmt.Println()
+				fmt.Println("health check:")
+				if !running {
+					fmt.Println("  tunnel is not running, skipping check")
+					return
+				}
+				domains := []string{"api.steampowered.com", "store.steampowered.com"}
+				for _, domain := range domains {
+					r := healthcheck.Check(domain, 5*time.Second)
+					fmt.Printf("  %s  %s  %v  (HTTP %d)\n",
+						domain, r.Status, r.Latency, r.HTTPCode)
+				}
+			}
 		},
 	}
+	cmd.Flags().BoolVar(&check, "check", false, "run health check against Steam API")
+	return cmd
 }
 
 func downCmd() *cobra.Command {
