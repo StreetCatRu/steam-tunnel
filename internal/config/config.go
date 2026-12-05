@@ -18,8 +18,9 @@ type Config struct {
 	PublicKey        string `toml:"public_key"`
 	ShortID          string `toml:"short_id"`
 	SNI              string `toml:"sni"`
-	FragmentSize     int    `toml:"fragment_size"`        
-	FragmentFallback int    `toml:"fragment_fallback_ms"` 
+	FragmentSize     int    `toml:"fragment_size"`
+	FragmentFallback int    `toml:"fragment_fallback_ms"`
+	WorkerURL        string `toml:"worker_url"`
 }
 
 
@@ -72,9 +73,12 @@ func Load() (Config, error) {
 		return cfg, fmt.Errorf("cannot read %s: %w", Path(), err)
 	}
 	switch cfg.Mode {
-	case "split", "fragment":
+	case "split", "fragment", "cloudflare":
 	default:
-		return cfg, fmt.Errorf("invalid mode %q (must be \"split\" or \"fragment\")", cfg.Mode)
+		return cfg, fmt.Errorf("invalid mode %q (must be \"split\", \"fragment\", or \"cloudflare\")", cfg.Mode)
+	}
+	if cfg.Mode == "cloudflare" && cfg.WorkerURL == "" {
+		return cfg, fmt.Errorf("cloudflare mode requires worker_url in config.toml")
 	}
 	return cfg, nil
 }

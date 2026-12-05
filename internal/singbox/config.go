@@ -27,8 +27,15 @@ func BuildConfig(cfg config.Config) (map[string]any, error) {
 		}
 		proxyOutbound = o
 		fragmentAction = nil
+	case "cloudflare":
+		o, err := buildCloudflareOutbound(cfg)
+		if err != nil {
+			return nil, err
+		}
+		proxyOutbound = o
+		fragmentAction = nil
 	default:
-		return nil, fmt.Errorf("unknown mode %q (supported: split, fragment)", cfg.Mode)
+		return nil, fmt.Errorf("unknown mode %q (supported: split, fragment, cloudflare)", cfg.Mode)
 	}
 
 	direct := map[string]any{
@@ -109,6 +116,20 @@ func buildRealityOutbound(cfg config.Config) (map[string]any, error) {
 
 func buildFragmentAction(cfg config.Config) any {
 	return true
+}
+
+func buildCloudflareOutbound(cfg config.Config) (map[string]any, error) {
+	if cfg.WorkerURL == "" {
+		return nil, fmt.Errorf("worker_url is empty, edit config.toml")
+	}
+
+	return map[string]any{
+		"type": "http",
+		"tag":  "proxy",
+		"server": "localhost",
+		"server_port": 0,
+		"path": cfg.WorkerURL,
+	}, nil
 }
 
 

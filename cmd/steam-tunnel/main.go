@@ -155,6 +155,10 @@ func statusCmd() *cobra.Command {
 				fmt.Printf("protocol:   %s\n", cfg.Protocol)
 			}
 
+			if cfg.Mode == "cloudflare" {
+				fmt.Printf("worker:     %s\n", cfg.WorkerURL)
+			}
+
 			running := singbox.IsRunning()
 			fmt.Printf("tunnel:     %s\n", map[bool]string{true: "running", false: "stopped"}[running])
 

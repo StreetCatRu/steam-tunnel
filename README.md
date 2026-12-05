@@ -32,6 +32,10 @@
 
 &#x20; (3–5 €/мес). Помогает и против активного DPI.
 
+\- \*\*`cloudflare`\*\* — бесплатный proxy через Cloudflare Workers. Не требует
+
+&#x20; своего сервера, развёртывается за 5 минут. Помогает против DPI.
+
 
 
 Остальной трафик (браузер, банки, локалка, другие игры) идёт \*\*напрямую\*\* —
@@ -200,11 +204,15 @@ steam-tunnel.exe down
 
 | `status` | Показать состояние: запущен ли, какой режим, сервер |
 
+| `status --check` | Проверить доступность Steam API через туннель |
+
 | `explain <domain-or-process>` | Показать, какое правило сработает |
 
 | `install` | Установить steam-tunnel в LOCALAPPDATA и добавить в PATH |
 
 | `uninstall` | Удалить steam-tunnel из системы |
+
+| `version` | Показать версию, git-хеш, дату сборки |
 
 
 
@@ -239,6 +247,74 @@ steam-tunnel status
 steam-tunnel down
 
 steam-tunnel uninstall
+
+```
+
+
+
+\## Бесплатный proxy (Cloudflare Workers)
+
+
+
+Режим `cloudflare` использует Cloudflare Workers — бесплатный edge-proxy
+
+по всему миру. Не требует своего сервера.
+
+
+
+### 1. Развернуть worker
+
+
+
+```cmd
+
+:: 1. Установить wrangler (нужен Node.js)
+
+npm install -g wrangler
+
+
+
+:: 2. Войти в Cloudflare
+
+wrangler login
+
+
+
+:: 3. Развернуть worker
+
+wrangler deploy cloudflare-worker.js
+
+```
+
+
+
+Получите URL вида: `https://your-worker.your-subdomain.workers.dev`
+
+
+
+### 2. Настроить steam-tunnel
+
+
+
+```toml
+
+mode = "cloudflare"
+
+worker_url = "https://your-worker.your-subdomain.workers.dev"
+
+```
+
+
+
+### 3. Запустить
+
+
+
+```cmd
+
+steam-tunnel up
+
+steam-tunnel status
 
 ```
 
